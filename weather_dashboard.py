@@ -1,10 +1,12 @@
 import requests
 import streamlit as st
-import pandas as pd
+import warnings
 
-st.title("🌤️ 台灣氣象資料 Dashboard")
+# 忽略 SSL 警告（Streamlit Cloud 上必須用）
+warnings.filterwarnings("ignore")
 
-API_KEY = "CWA-9BD79DBF-8F75-4F91-B4C8-A9A6D5D28DC2"
+API_KEY = st.secrets["API_KEY"]
+
 city_map = {
     "Taipei": "臺北市",
     "Taichung": "臺中市",
@@ -16,23 +18,21 @@ LOCATION = city_map[city]
 
 url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001?Authorization={API_KEY}&locationName={LOCATION}"
 
-res = requests.get(url)
+# 關鍵：verify=False
+res = requests.get(url, verify=False)
 data = res.json()
 
 location = data["records"]["location"][0]
 st.subheader(f"📍 {location['locationName']} 36 小時天氣預報")
 
-# 整理成字典
 weather_data = {}
 for element in location["weatherElement"]:
     name = element["elementName"]
     value = element["time"][0]["parameter"]["parameterName"]
     weather_data[name] = value
 
-# 顯示資料
 st.write(f"🌤️ 天氣現象：{weather_data.get('Wx', '無資料')}")
 st.write(f"🌡️ 最高溫：{weather_data.get('MaxT', '無資料')}°C")
 st.write(f"❄️ 最低溫：{weather_data.get('MinT', '無資料')}°C")
 st.write(f"🌧️ 降雨機率：{weather_data.get('PoP', '無資料')}%")
 st.write(f"😊 舒適度：{weather_data.get('CI', '無資料')}")
-
